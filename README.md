@@ -65,6 +65,14 @@ Usar sesiones independientes y datos desechables en un entorno de prueba. Evitar
 
 Con ambos usuarios, comprobar entrega, caducidad y reenvío del OTP, recarga de sesión, cierre, actualización al volver a la pestaña y saldo tras un traslado a ahorros. Ninguna de estas verificaciones locales acredita la configuración de una instancia remota.
 
+## GitHub Pages
+
+Cada push a `main` activa [el workflow de Pages](.github/workflows/pages.yml). También se puede ejecutar manualmente desde Actions sobre `main`. El workflow instala con `npm ci`, ejecuta las pruebas unitarias y de SQL, compila y publica solo `dist/` en [Gastos](https://theklooyd.github.io/Gastos/).
+
+En **Settings → Pages** la fuente es **GitHub Actions**. En **Settings → Secrets and variables → Actions → Variables** deben existir las variables de repositorio `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. La compilación se detiene si faltan o tienen un formato incorrecto. Los valores compilados son públicos. No uses claves privadas. Si cambias una variable, vuelve a ejecutar el workflow.
+
+Solo Pages utiliza `npm run build -- --base=/Gastos/`. Para comprobar esa versión en local ejecuta después `npm run preview -- --base=/Gastos/` y abre la ruta `/Gastos/`. Las rutas internas conservan el fragmento de URL, por ejemplo `/Gastos/#/movimientos`. Para Android, `npm run android:sync` vuelve a generar `dist/` con la base habitual `/` antes de copiar los recursos.
+
 ## Android
 
 El directorio `android/` ya está creado. La configuración usa `com.gastos.app`, nombre Gastos y recursos de `dist/`. Instalar Android Studio, JDK 21 y Android SDK con la plataforma 37 de `android/variables.gradle`. Configurar la ruta del SDK en el entorno local.
