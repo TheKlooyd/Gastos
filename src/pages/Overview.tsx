@@ -36,9 +36,43 @@ export function Overview({ toggle }: { toggle: () => void }) {
             </b>
           </div>
         </section>
+
         <Monthly />
       </div>
+
+      <section className="panel stack">
+        <h2 className="inline">
+          <PiggyBank size={21} />
+          Nuestros ahorros
+        </h2>
+
+        {data.accounts
+          .filter((a) => a.kind === 'savings')
+          .map((a) => (
+            <div key={a.id} className="activity">
+              <span className="symbol savings">
+                <PiggyBank size={20} />
+              </span>
+              <div>
+                <strong>{a.name}</strong>
+                <small>
+                  {a.active ? 'Ahorro acumulado' : 'Archivado'}
+                </small>
+              </div>
+              <b className="value">
+                <Amount value={data.balances[a.id]} />
+              </b>
+            </div>
+          ))}
+
+        <Link to="/cuentas" className="secondary">
+          Administrar ahorros
+          <ChevronRight size={18} />
+        </Link>
+      </section>
+
       <div className="owners">
+
         {[...data.profiles, undefined].map((p) => (
           <Link
             to={'/cuentas?grupo=' + (p?.id ?? 'common')}
