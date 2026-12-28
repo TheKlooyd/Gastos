@@ -2,6 +2,7 @@ import { createServer, preview } from 'vite'
 import { buildHybrid } from './hybrid-build'
 // Servidores y compilaciones aislados. Nunca leer configuración real en pruebas.
 export default async function setup() {
+  process.env.NODE_ENV = 'development'
   const servers: Awaited<ReturnType<typeof createServer>>[] = []
   for (const port of [4175, 4176]) {
     const remote = port === 4176
