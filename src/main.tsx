@@ -5,6 +5,7 @@ import '@fontsource-variable/manrope'
 import './style.css'
 import { App } from './App'
 import { Login } from './pages/Login'
+import { PwaUpdates } from './components/PwaUpdates'
 import type { Connection } from './lib/remote'
 import type { Repository } from './types'
 const root = createRoot(document.getElementById('root')!)
@@ -66,7 +67,14 @@ async function start() {
   return <Private connection={connect(url, key)} />
 }
 start()
-  .then((app) => root.render(<HashRouter>{app}</HashRouter>))
+  .then((app) =>
+    root.render(
+      <HashRouter>
+        {app}
+        <PwaUpdates />
+      </HashRouter>,
+    ),
+  )
   .catch(() =>
     root.render(
       <div className="center">

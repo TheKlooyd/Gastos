@@ -1001,6 +1001,24 @@ input[type='date'] {
     font-size: 12px;
   }
 }
+.pwa-update {
+  position: fixed;
+  z-index: 100;
+  top: calc(12px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  left: max(12px, env(safe-area-inset-left));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 16px;
+  border: 1px solid #b7d4c3;
+  border-radius: 16px;
+  background: #f5f8f5;
+  box-shadow: 0 6px 28px #173f3026;
+}
+.pwa-update p {
+  margin: 0 0 12px;
+}
 @media (max-width: 385px) {
   .owner {
     padding-inline: 3px;

@@ -9,6 +9,13 @@ coverage/
 .local/
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+keystore.properties
+google-services.json
 local.properties
 .DS_Store
 /gastos_schema_mvp (1).sql

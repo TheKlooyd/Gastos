@@ -49,7 +49,9 @@ npm run build
 npm run preview
 ```
 
-Vitest comprueba las reglas contables. PGlite ejecuta el SQL original en una base PostgreSQL efímera que simula los roles y la función de identidad de Auth. Playwright usa Chrome instalado, dos servidores locales en los puertos 4175 y 4176 y una API interceptada para el flujo OTP. Ignora las variables del proyecto durante esas pruebas. Las capturas quedan en `test-results`. Se puede seleccionar Edge con la variable `PW_CHANNEL=msedge`.
+Vitest comprueba las reglas contables. PGlite ejecuta el SQL original en una base PostgreSQL efímera que simula los roles y la función de identidad de Auth. Playwright usa Chrome instalado y una API interceptada para el flujo OTP. Ignora las variables del proyecto durante esas pruebas. Los servidores de desarrollo usan 4175 y 4176; las compilaciones reales de Pages y Android usan 4177 y 4178. Las capturas quedan en `test-results`. Se puede seleccionar Edge con `PW_CHANNEL=msedge` o el Chromium de Playwright con `PW_CHANNEL=chromium` (instalar antes con `npx playwright install chromium`).
+
+Los casos de `tests/browser/hybrid.spec.ts` comprueban OTP incorrecto o vencido, reenvío y límite de solicitudes, acceso sin crear usuarios, restauración y renovación de sesión y cierre en ambos paquetes compilados. También verifican la instalabilidad de la PWA con Chromium, los PNG y las rutas bajo `/Gastos/`, el arranque de la interfaz sin conexión y una actualización entre dos compilaciones: recarga la versión nueva, conserva la sesión y elimina los recursos anteriores sin tocar cachés de otras aplicaciones. El paquete Android se prueba en navegador; esto no sustituye ejecutar el APK en un dispositivo.
 
 ### Comprobación de RLS en un entorno autorizado
 
@@ -67,22 +69,54 @@ Con ambos usuarios, comprobar entrega, caducidad y reenvío del OTP, recarga de 
 
 ## GitHub Pages
 
-Cada push a `main` activa [el workflow de Pages](.github/workflows/pages.yml). También se puede ejecutar manualmente desde Actions sobre `main`. El workflow instala con `npm ci`, ejecuta las pruebas unitarias y de SQL, compila y publica solo `dist/` en [Gastos](https://theklooyd.github.io/Gastos/).
+Cada push a `main` activa [el workflow de Pages](.github/workflows/pages.yml). También se puede ejecutar manualmente desde Actions sobre `main`. El workflow instala con `npm ci`, ejecuta las pruebas unitarias, de SQL y de navegador, compila y publica solo `dist/` en [Gastos](https://theklooyd.github.io/Gastos/).
 
 En **Settings → Pages** la fuente es **GitHub Actions**. En **Settings → Secrets and variables → Actions → Variables** deben existir las variables de repositorio `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. La compilación se detiene si faltan o tienen un formato incorrecto. Los valores compilados son públicos. No uses claves privadas. Si cambias una variable, vuelve a ejecutar el workflow.
 
-Solo Pages utiliza `npm run build -- --base=/Gastos/`. Para comprobar esa versión en local ejecuta después `npm run preview -- --base=/Gastos/` y abre la ruta `/Gastos/`. Las rutas internas conservan el fragmento de URL, por ejemplo `/Gastos/#/movimientos`. Para Android, `npm run android:sync` vuelve a generar `dist/` con la base habitual `/` antes de copiar los recursos.
+Solo Pages utiliza `npm run build:pages`, con base `/Gastos/`. Para comprobar esa versión en local ejecuta después `npm run preview -- --base=/Gastos/` y abre la ruta `/Gastos/`. Las rutas internas conservan el fragmento de URL, por ejemplo `/Gastos/#/movimientos`. Para Android, `npm run android:sync` vuelve a generar `dist/` con modo `android` y base `/` antes de copiar los recursos. Esa compilación omite el manifest y el service worker: el APK carga sus propios archivos empaquetados.
+
+### Instalar la PWA
+
+Abre la URL HTTPS de Pages. En Chrome o Edge usa **Instalar Gastos** desde el menú o la barra de direcciones. En iPhone/iPad, abre Safari y selecciona **Compartir → Añadir a pantalla de inicio**. La aplicación se abre en modo `standalone`. El manifest se genera desde `vite.config.ts` con identidad, inicio y alcance relativos a `/Gastos/`; incluye iconos PNG de 192 y 512 píxeles, uno adaptable de 512 y un icono Apple de 180. Para regenerarlos desde el logotipo existente: `npm run icons`.
+
+### Actualizaciones y caché
+
+El service worker precarga solo HTML, JavaScript, CSS, fuentes e iconos de la interfaz. Las peticiones a Supabase Auth y REST no se guardan en Cache Storage. Sin conexión se puede abrir la interfaz ya instalada; iniciar sesión y consultar o guardar finanzas requiere conexión. La sesión continúa en el almacenamiento de Supabase que ya usaba la aplicación.
+
+Se buscan actualizaciones al abrir, volver a primer plano, recuperar conexión y cada minuto mientras la aplicación está visible. La comprobación del worker evita la caché HTTP (`updateViaCache: 'none'`). Si hay una versión nueva, aparece **Actualizar ahora**: termina y guarda cualquier formulario antes de pulsarlo. La nueva versión se activa, las pestañas abiertas se recargan y Workbox elimina los recursos obsoletos del precache y las cachés antiguas de esta aplicación. Si todas las ventanas se cierran, el ciclo normal del navegador también permite activar el worker pendiente. No se borra la sesión ni el almacenamiento de otras aplicaciones. Una descarga interrumpida conserva la versión instalada hasta completar una actualización.
+
+El registro se desactiva durante desarrollo y dentro de Capacitor. La estrategia sigue la [guía de actualización de Vite PWA](https://vite-pwa-org.netlify.app/guide/prompt-for-update) y la [limpieza de precache de Workbox](https://developer.chrome.com/docs/workbox/modules/workbox-precaching).
 
 ## Android
 
-El directorio `android/` ya está creado. La configuración usa `com.gastos.app`, nombre Gastos y recursos de `dist/`. Instalar Android Studio, JDK 21 y Android SDK con la plataforma 37 de `android/variables.gradle`. Configurar la ruta del SDK en el entorno local.
+El directorio `android/` conserva `com.gastos.app`, nombre Gastos y recursos de `dist/`. Ambas versiones usan el mismo código de interfaz, repositorios y autenticación, con las mismas variables públicas de Supabase. Ningún workflow ejecuta SQL, migraciones ni cambios de RLS.
+
+### Descargar un APK sin Android Studio
+
+1. En **Settings → Secrets and variables → Actions → Variables**, conservar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` del proyecto existente. Se rechazan configuraciones vacías, claves secretas y `service_role`; los valores válidos son públicos y quedan dentro de la web y el APK.
+2. Abrir **Actions → Compilar APK de Gastos → Run workflow**. También se ejecuta con cambios de la aplicación en `main`.
+3. Esperar a que termine y descargar **Artifacts → Gastos-APK-debug-<número>**. Descomprimir el ZIP e instalar `app-debug.apk` en Android, autorizando esa instalación en el dispositivo.
+
+[El workflow Android](.github/workflows/android.yml) prepara Node 24, JDK 21 y SDK 37, ejecuta pruebas, compila la web para Android, sincroniza Capacitor y ejecuta `assembleDebug` con el Gradle Wrapper del repositorio. Los artefactos se conservan 14 días. No necesitas instalar herramientas Android en tu equipo.
+
+El APK es de **pruebas**, firmado con la clave debug temporal del runner; no es una publicación de producción ni de Google Play. Las ejecuciones pueden usar certificados diferentes: para instalar otro APK puede ser necesario desinstalar el anterior, lo que elimina su sesión local. Los datos guardados en Supabase permanecen. Para distribución estable se necesita una firma propia guardada en Secrets de Actions, nunca en Git. No se almacenan claves de firma ni credenciales privadas en el repositorio o en los artefactos.
+
+### Desarrollo Android local opcional
+
+Con JDK 21 y Android SDK 37 configurados se puede compilar desde la terminal sin Android Studio. Android Studio es opcional para abrir el proyecto y depurar.
 
 ```sh
 npm run android:sync
 npx cap open android
 ```
 
-Ejecutar en un dispositivo o emulador desde Android Studio. Para compilar en Windows desde la raíz, después de sincronizar, usar `./android/gradlew.bat -p android assembleDebug`. En macOS o Linux usar `cd android && ./gradlew assembleDebug`. El resultado se genera en `android/app/build/outputs/apk/debug/`. Repetir la sincronización después de cada cambio web o de entorno. La sincronización de recursos por sí sola no comprueba el APK.
+Para compilar en Windows desde la raíz, después de sincronizar, usar `./android/gradlew.bat -p android assembleDebug`. En macOS o Linux usar `cd android && bash ./gradlew assembleDebug`. El resultado se genera en `android/app/build/outputs/apk/debug/`. Repetir la sincronización después de cada cambio web o de entorno. La sincronización de recursos por sí sola no comprueba el APK.
+
+### Comprobar OTP con la conexión real
+
+La autenticación sigue usando `signInWithOtp` con `shouldCreateUser: false` y `verifyOtp` con `type: 'email'`, [según Supabase](https://supabase.com/docs/guides/auth/auth-email-passwordless). El usuario introduce el código dentro de la aplicación, por lo que este flujo no necesita enlaces profundos ni nuevas URLs de redirección. No cambies el esquema ni las políticas de seguridad.
+
+En la PWA instalada y en el APK, usar una cuenta ya autorizada para pedir el código, abrir su correo e introducirlo. Comprobar rechazo de un código vencido, reenvío, acceso a los datos, restauración después de cerrar y volver a abrir, renovación de sesión y cierre de sesión. Repetir con la segunda cuenta y confirmar el acceso al mismo proyecto. Después de publicar una actualización web, aplicar el aviso y comprobar que conserva la sesión. Estas pruebas reales dependen de la plantilla OTP y del servicio de correo ya configurados; la API simulada de las pruebas automáticas no certifica entrega de correo ni ejecución nativa.
 
 ## Organización
 

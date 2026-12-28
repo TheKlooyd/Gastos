@@ -31,18 +31,22 @@ jobs:
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - run: npm ci
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Verificar interfaz, OTP y actualizaciones PWA
+        run: npm run test:e2e
+        env:
+          PW_CHANNEL: chromium
 
       - name: Compilar la aplicación conectada para Pages
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          if [[ ! "$VITE_SUPABASE_URL" =~ ^https://[^/[:space:]]+/?$ || ! "$VITE_SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
-            echo "::error::Revisa las variables de Actions VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY."
-            exit 1
-          fi
-          npm run build -- --base=/Gastos/
+          npm run check:env
+          npm run build:pages
           grep -q 'src="/Gastos/assets/' dist/index.html
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
