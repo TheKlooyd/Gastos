@@ -6,9 +6,20 @@ export default async function setup() {
   const servers: Awaited<ReturnType<typeof createServer>>[] = []
   for (const port of [4175, 4176]) {
     const remote = port === 4176
+
     const server = await createServer({
+      mode: 'development',
       envDir: false,
       cacheDir: 'node_modules/.vite-' + port,
+      optimizeDeps: {
+        force: true,
+        esbuildOptions: {
+          define: {
+            'process.env.NODE_ENV': '"development"',
+          },
+        },
+      },
+
       server: {
         host: '127.0.0.1',
         port,
