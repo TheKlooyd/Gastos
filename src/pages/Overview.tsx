@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Eye, EyeOff, PiggyBank, ChevronRight } from 'lucide-react'
+import { Eye, EyeOff, PiggyBank, ChevronRight, Plus } from 'lucide-react'
 import { Amount, Avatar, useView } from '../components/ui'
 import { Landscape } from '../components/Landscape'
 import { totals } from '../lib/finance'
@@ -7,7 +7,7 @@ import { Activity } from '../features/Activity'
 import { Categories, Monthly } from '../features/Stats'
 
 export function Overview({ toggle }: { toggle: () => void }) {
-  const { data, hidden } = useView()
+  const { data, hidden, open } = useView()
   const { owners, available, savings } = totals(data)
   return (
     <div className="stack overview">
@@ -65,10 +65,22 @@ export function Overview({ toggle }: { toggle: () => void }) {
             </div>
           ))}
 
-        <Link to="/cuentas" className="secondary">
-          Administrar ahorros
-          <ChevronRight size={18} />
-        </Link>
+
+        <div className="savings-actions">
+          <button
+            className="primary"
+            onClick={() => open({ type: 'account', savings: true })}
+          >
+            <Plus size={18} />
+            Nuevo ahorro
+          </button>
+
+          <Link to="/cuentas" className="secondary">
+            Administrar ahorros
+            <ChevronRight size={18} />
+          </Link>
+        </div>
+
       </section>
 
       <div className="owners">

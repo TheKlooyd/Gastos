@@ -152,7 +152,13 @@ function MovementFields({ item }: { item?: Movement }) {
     </>
   )
 }
-function AccountFields({ item }: { item?: Account }) {
+function AccountFields({
+  item,
+  savings = false,
+}: {
+  item?: Account
+  savings?: boolean
+}) {
   const { data, me } = useView()
   return (
     <>
@@ -176,7 +182,7 @@ function AccountFields({ item }: { item?: Account }) {
         <>
           <label>
             Titular
-            <select name="owner" defaultValue={me.id}>
+            <select name="owner" defaultValue={savings ? '' : me.id}>
               {data.profiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.display_name}
@@ -187,7 +193,7 @@ function AccountFields({ item }: { item?: Account }) {
           </label>
           <label>
             Tipo de cuenta
-            <select name="kind" defaultValue="bank">
+            <select name="kind" defaultValue={savings ? 'savings' : 'bank'}>
               {Object.entries(kinds).map(([v, n]) => (
                 <option key={v} value={v}>
                   {n}
@@ -322,7 +328,7 @@ export function EditorForm({
             ) : editor.type === 'movement' ? (
               <MovementFields item={editor.item} />
             ) : editor.type === 'account' ? (
-              <AccountFields item={editor.item} />
+              <AccountFields item={editor.item} savings={editor.savings} />
             ) : (
               <label>
                 Nombre

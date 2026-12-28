@@ -1043,3 +1043,24 @@ input[type='date'] {
     font-size: 14px;
   }
 }
+
+
+/* Acciones de ahorros */
+.savings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.savings-actions > button,
+.savings-actions > a {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}

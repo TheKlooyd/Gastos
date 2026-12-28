@@ -31,7 +31,7 @@ import {
 import { dateText, money, monthShift } from '../lib/finance'
 import type { Account, Movement, Profile, Snapshot, Change } from '../types'
 export type Editor =
-  | { type: 'account'; item?: Account }
+  | { type: 'account'; item?: Account; savings?: boolean }
   | { type: 'movement'; item?: Movement }
   | { type: 'profile' }
 export type View = {
