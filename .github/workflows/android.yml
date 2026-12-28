@@ -50,8 +50,8 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Instalar SDK Android 37
-        run: sdkmanager --channel=3 'platforms;android-37' 'build-tools;37.0.0'
+      - name: Consultar SDK disponibles
+        run: sdkmanager --list --channel=3
 
 
       - run: npm ci
