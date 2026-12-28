@@ -18,6 +18,7 @@ import {
   ChevronRight,
   FlaskConical,
   Pencil,
+  Download,
 } from 'lucide-react'
 import { Avatar, Context, Logo, Month, type Editor } from './components/ui'
 import { EditorForm } from './features/Editor'
@@ -27,6 +28,7 @@ import { Overview } from './pages/Overview'
 import { Accounts } from './pages/Accounts'
 import { today } from './lib/finance'
 import { useLedger } from './hooks/useLedger'
+import { usePwaInstall } from './hooks/usePwaInstall'
 import type { Repository } from './types'
 const links = [
   { to: '/', label: 'Resumen', Icon: LayoutDashboard },
@@ -43,6 +45,7 @@ type Props = {
 }
 export function App({ repo, user, exit, switchUser }: Props) {
   const { data, error, refresh, save } = useLedger(repo, user)
+  const { canInstall, isInstalled, install } = usePwaInstall()
   const [month, setMonth] = useState(today().slice(0, 7))
   const [editor, open] = useState<Editor>()
   const [hidden, hide] = useState(false)
@@ -147,10 +150,37 @@ export function App({ repo, user, exit, switchUser }: Props) {
                   className="secondary"
                   onClick={() => open({ type: 'profile' })}
                 >
+
                   <Pencil size={17} />
                   Editar nombre
                 </button>
+
+                {!isInstalled && (
+                  <>
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        if (canInstall) {
+                          void install()
+                        } else {
+                          alert(
+                            'Abre el menú de tu navegador y selecciona Instalar aplicación o Añadir a pantalla de inicio.'
+                          )
+                        }
+                      }}
+                    >
+                      <Download size={18} />
+                      Instalar aplicación
+                    </button>
+                    <p>
+                      Instala Gastos en tu teléfono para acceder
+                      directamente desde la pantalla de inicio.
+                    </p>
+                  </>
+                )}
+
                 {switchUser ? (
+
                   <>
                     <p>
                       Modo demo · Datos ficticios guardados solo en este
